@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Valentine Puzzle 💘</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #ffe6e6;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Cute banner */
+    .banner {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: linear-gradient(90deg, #ff4d6d, #ff87ab);
+      color: white;
+      padding: 12px 10px;
+      font-weight: bold;
+      letter-spacing: 0.3px;
+      box-shadow: 0 8px 18px rgba(255, 77, 109, 0.25);
+    }
+    .banner span {
+      display: inline-block;
+      animation: floaty 2.2s ease-in-out infinite;
+    }
+    @keyframes floaty {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    h1 {
+      color: #ff4d6d;
+      font-size: 32px;
+      margin-top: 7vh;
+      font-weight: bold;
+    }
+    .subtitle {
+      margin-top: 6px;
+      color: #a8475d;
+      font-size: 14px;
+    }
+
+    button {
+      font-size: 26px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      position: absolute;
+      width: 200px;
+      height: 74px;
+      box-shadow: 0 10px 18px rgba(255, 77, 109, 0.18);
+      user-select: none;
+    }
+
+    /* Shuffle button - Top Left */
+    #shuffleBtn {
+      background-color: #ff4d6d;
+      color: white;
+      top: 20px;
+      left: 20px;
+      z-index: 6;
+    }
+    #shuffleBtn:hover { background-color: #ff1f4b; }
+
+    /* Reset button - Top Right */
+    #resetBtn {
+      background-color: #ffd1dc;
+      color: #7a2c3d;
+      top: 20px;
+      right: 20px;
+      z-index: 6;
+    }
+    #resetBtn:hover { background-color: #ffb8c9; }
+
+    /* Centered container for puzzle */
+    .centerContainer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 40px;
+    }
+
+    .puzzleRow {
+      margin-top: 18px;
+      width: min(980px, 92vw);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .puzzleRow { grid-template-columns: 1fr; }
+      button { position: static; width: min(92vw, 320px); height: 64px; margin: 10px auto 0; }
+      #shuffleBtn, #resetBtn { display: inline-block; }
+    }
+
+    .panel {
+      background: #ffffff;
+      border: 2px solid #ffb3c7;
+      border-radius: 14px;
+      box-shadow: 0 14px 30px rgba(255, 77, 109, 0.12);
+      overflow: hidden;
+    }
+
+    .panelTop {
+      padding: 10px 12px;
+      background: #fff3f6;
+      border-bottom: 2px solid #ffb3c7;
+      color: #a8475d;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panelTop small {
+      font-weight: normal;
+      color: #b35b70;
+    }
+
+    #boardWrap, #trayWrap {
+      position: relative;
+      height: min(560px, 60vh);
+      min-height: 360px;
+    }
+
+    /* Grid overlay */
+    #guide {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Puzzle pieces */
+    .piece {
+      position: absolute;
+      border-radius: 12px;
+      border: 2px solid #ffb3c7;
+      box-shadow: 0 12px 20px rgba(255, 77, 109, 0.18);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      background-repeat: no-repeat;
+      background-size: cover;
+      background-color: #fff;
+      z-index: 2;
+    }
+    .piece.dragging {
+      cursor: grabbing;
+      transform: scale(1.02);
+      border-color: #ff4d6d;
+      box-shadow: 0 18px 28px rgba(255, 77, 109, 0.25);
+    }
+    .piece.locked {
+      cursor: default;
+      box-shadow: none;
+      border-color: #ffb3c7;
+    }
+
+    /* Win overlay */
+    #winOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 230, 230, 0.88);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+
+    #winCard {
+      width: min(560px, 92vw);
+      background: #fff;
+      border: 2px solid #ffb3c7;
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(255, 77, 109, 0.22);
+      padding: 18px 16px 16px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #winCard h2 {
+      margin: 10px 0 10px;
+      color: #ff4d6d;
+      font-size: 26px;
+    }
+
+    .winImage {
+      width: min(360px, 82vw);
+      height: auto;
+      border-radius: 14px;
+      border: 2px solid #ffb3c7;
+      box-shadow: 0 14px 24px rgba(255, 77, 109, 0.18);
+      display: block;
+      margin: 0 auto 14px;
+    }
+
+    /* Yes/No buttons inside overlay */
+    .ynWrap {
+      position: relative;
+      width: min(520px, 92vw);
+      height: 140px;
+      margin: 0 auto;
+    }
+
+    .ynBtn {
+      position: absolute;
+      width: 180px;
+      height: 64px;
+      font-size: 24px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 12px 18px rgba(255, 77, 109, 0.18);
+    }
+
+    #yesOverlayBtn {
+      left: 40px;
+      top: 40px;
+      background: #ff4d6d;
+      color: white;
+    }
+    #yesOverlayBtn:hover { background: #ff1f4b; }
+
+    #noOverlayBtn {
+      right: 40px;
+      top: 40px;
+      background: #ffd1dc;
+      color: #7a2c3d;
+    }
+
+    /* Confetti */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 10000;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="banner">
+    <span>💗 Happy Valentine’s Day 💗</span>
+  </div>
+
+  <button id="shuffleBtn">Shuffle</button>
+  <button id="resetBtn">Reset</button>
+
+  <div class="centerContainer">
+    <h1>Put it together 💘</h1>
+    <div class="subtitle">Drag pieces from the tray onto the board — they snap into place.</div>
+
+    <div class="puzzleRow">
+      <div class="panel">
+        <div class="panelTop">
+          <div>Board</div>
+          <small id="progress">0/9 placed</small>
+        </div>
+        <div id="boardWrap">
+          <canvas id="guide"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panelTop">
+          <div>Tray</div>
+          <small>drag pieces →</small>
+        </div>
+        <div id="trayWrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Win overlay -->
+  <div id="winOverlay">
+    <div id="winCard">
+      <h2>Will you be my Valentine? 💘</h2>
+      <img class="winImage" src="cute photo of me and Chelsea.jpeg" alt="Cute photo" />
+      <div class="ynWrap" id="ynWrap">
+        <button class="ynBtn" id="yesOverlayBtn">Yes</button>
+        <button class="ynBtn" id="noOverlayBtn">No</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <script>
+    // --- Puzzle image in the same folder as this index.html ---
+    const puzzleImgURL = "Will you be my Valentine.png";
+    // --- Win overlay center image ---
+    const winImgURL = "cute photo of me and Chelsea.jpeg";
+
+    // Always 3x3
+    const ROWS = 3, COLS = 3;
+
+    const boardWrap = document.getElementById("boardWrap");
+    const trayWrap = document.getElementById("trayWrap");
+    const guideCanvas = document.getElementById("guide");
+    const progressEl = document.getElementById("progress");
+
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const winOverlay = document.getElementById("winOverlay");
+    const yesBtn = document.getElementById("yesOverlayBtn");
+    const noBtn = document.getElementById("noOverlayBtn");
+    const ynWrap = document.getElementById("ynWrap");
+
+    // Set overlay image in case you rename it later
+    document.querySelector(".winImage").src = winImgURL;
+
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    const cctx = confettiCanvas.getContext("2d");
+
+    const img = new Image();
+
+    let pieces = [];
+    let lockedCount = 0;
+    let dragging = null;
+    let zCounter = 10;
+
+    function boardRect(){ return boardWrap.getBoundingClientRect(); }
+    function trayRect(){ return trayWrap.getBoundingClientRect(); }
+
+    function fitRect(srcW, srcH, dstW, dstH){
+      const srcRatio = srcW / srcH;
+      const dstRatio = dstW / dstH;
+      let w, h;
+      if (srcRatio > dstRatio){
+        w = dstW;
+        h = Math.round(dstW / srcRatio);
+      } else {
+        h = dstH;
+        w = Math.round(dstH * srcRatio);
+      }
+      const x = Math.round((dstW - w) / 2);
+      const y = Math.round((dstH - h) / 2);
+      return { x, y, w, h };
+    }
+
+    function getFitOnBoard(){
+      const br = boardRect();
+      return fitRect(img.width, img.height, br.width, br.height);
+    }
+
+    function setProgress(){
+      progressEl.textContent = `${lockedCount}/9 placed`;
+    }
+
+    // Grid-only overlay (no faint image)
+    function drawGridOnly(){
+      const ctx = guideCanvas.getContext("2d");
+      const br = boardRect();
+      guideCanvas.width = Math.floor(br.width);
+      guideCanvas.height = Math.floor(br.height);
+
+      ctx.clearRect(0,0,guideCanvas.width, guideCanvas.height);
+      if (!img.complete || !img.width) return;
+
+      const fit = getFitOnBoard();
+
+      ctx.strokeStyle = "rgba(255, 77, 109, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(fit.x, fit.y, fit.w, fit.h);
+
+      ctx.strokeStyle = "rgba(255, 135, 171, 0.75)";
+      ctx.lineWidth = 3;
+
+      for (let i=1;i<ROWS;i++){
+        const y = fit.y + (fit.h * i / ROWS);
+        ctx.beginPath();
+        ctx.moveTo(fit.x, y);
+        ctx.lineTo(fit.x + fit.w, y);
+        ctx.stroke();
+      }
+      for (let j=1;j<COLS;j++){
+        const x = fit.x + (fit.w * j / COLS);
+        ctx.beginPath();
+        ctx.moveTo(x, fit.y);
+        ctx.lineTo(x, fit.y + fit.h);
+        ctx.stroke();
+      }
+    }
+
+    function clearPieces(){
+      pieces.forEach(p => p.el.remove());
+      pieces = [];
+      lockedCount = 0;
+      setProgress();
+    }
+
+    function randomBetween(min, max){ return Math.random() * (max - min) + min; }
+
+    function placeRandomInTray(el){
+      const tr = trayRect();
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const left = randomBetween(10, Math.max(10, tr.width - w - 10));
+      const top  = randomBetween(10, Math.max(10, tr.height - h - 10));
+      el.style.left = `${left}px`;
+      el.style.top  = `${top}px`;
+    }
+
+    function buildPuzzle(){
+      clearPieces();
+      drawGridOnly();
+
+      const fit = getFitOnBoard();
+      const pieceW = Math.floor(fit.w / COLS);
+      const pieceH = Math.floor(fit.h / ROWS);
+
+      for (let r=0; r<ROWS; r++){
+        for (let c=0; c<COLS; c++){
+          const el = document.createElement("div");
+          el.className = "piece";
+          el.style.width = `${pieceW}px`;
+          el.style.height = `${pieceH}px`;
+
+          el.style.backgroundImage = `url("${puzzleImgURL}")`;
+          el.style.backgroundSize = `${fit.w}px ${fit.h}px`;
+          el.style.backgroundPosition = `${-c * pieceW}px ${-r * pieceH}px`;
+
+          const correctLeft = fit.x + c * pieceW;
+          const correctTop  = fit.y + r * pieceH;
+
+          const piece = { el, r, c, correctLeft, correctTop, locked:false };
+
+          trayWrap.appendChild(el);
+          placeRandomInTray(el);
+          el.style.zIndex = (++zCounter).toString();
+
+          el.addEventListener("pointerdown", (ev) => onPointerDown(ev, piece));
+          pieces.push(piece);
+        }
+      }
+
+      // Start shuffled
+      shufflePieces();
+      setProgress();
+    }
+
+    function moveElementTo(el, newParent, globalLeft, globalTop){
+      const newRect = newParent.getBoundingClientRect();
+      const left = globalLeft - newRect.left;
+      const top  = globalTop  - newRect.top;
+      newParent.appendChild(el);
+      el.style.left = `${left}px`;
+      el.style.top  = `${top}px`;
+    }
+
+    function onPointerDown(ev, piece){
+      if (piece.locked) return;
+
+      const el = piece.el;
+      el.setPointerCapture(ev.pointerId);
+      el.classList.add("dragging");
+      el.style.zIndex = (++zCounter).toString();
+
+      const rect = el.getBoundingClientRect();
+      const offsetX = ev.clientX - rect.left;
+      const offsetY = ev.clientY - rect.top;
+
+      dragging = { piece, el, offsetX, offsetY };
+
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", onPointerUp, { once:true });
+    }
+
+    function onPointerMove(ev){
+      if (!dragging) return;
+
+      const { el, offsetX, offsetY } = dragging;
+
+      const br = boardRect();
+      const tr = trayRect();
+
+      const overBoard = ev.clientX >= br.left && ev.clientX <= br.right && ev.clientY >= br.top && ev.clientY <= br.bottom;
+      const overTray  = ev.clientX >= tr.left && ev.clientX <= tr.right && ev.clientY >= tr.top && ev.clientY <= tr.bottom;
+
+      if (overBoard && el.parentElement !== boardWrap){
+        moveElementTo(el, boardWrap, ev.clientX - offsetX, ev.clientY - offsetY);
+      } else if (overTray && el.parentElement !== trayWrap){
+        moveElementTo(el, trayWrap, ev.clientX - offsetX, ev.clientY - offsetY);
+      }
+
+      const parentRect = el.parentElement.getBoundingClientRect();
+      el.style.left = `${ev.clientX - parentRect.left - offsetX}px`;
+      el.style.top  = `${ev.clientY - parentRect.top  - offsetY}px`;
+    }
+
+    function onPointerUp(){
+      window.removeEventListener("pointermove", onPointerMove);
+      if (!dragging) return;
+
+      const { piece, el } = dragging;
+      el.classList.remove("dragging");
+
+      if (el.parentElement === boardWrap){
+        const left = parseFloat(el.style.left) || 0;
+        const top  = parseFloat(el.style.top)  || 0;
+
+        const dx = left - piece.correctLeft;
+        const dy = top  - piece.correctTop;
+
+        const snapDist = Math.max(14, Math.min(el.offsetWidth, el.offsetHeight) * 0.22);
+
+        if (Math.hypot(dx, dy) <= snapDist){
+          el.style.left = `${piece.correctLeft}px`;
+          el.style.top  = `${piece.correctTop}px`;
+          piece.locked = true;
+          el.classList.add("locked");
+          lockedCount++;
+          setProgress();
+
+          if (lockedCount === 9){
+            showWinScreen();
+          }
+        }
+      }
+
+      dragging = null;
+    }
+
+    function shufflePieces(){
+      pieces.forEach(p => {
+        if (p.locked) return;
+        if (p.el.parentElement !== trayWrap) trayWrap.appendChild(p.el);
+        placeRandomInTray(p.el);
+        p.el.style.zIndex = (++zCounter).toString();
+      });
+    }
+
+    function resetPuzzle(){
+      pieces.forEach(p => {
+        p.locked = false;
+        p.el.classList.remove("locked");
+        trayWrap.appendChild(p.el);
+        placeRandomInTray(p.el);
+        p.el.style.zIndex = (++zCounter).toString();
+      });
+      lockedCount = 0;
+      setProgress();
+      winOverlay.style.display = "none";
+      stopConfetti();
+    }
+
+    shuffleBtn.addEventListener("click", shufflePieces);
+    resetBtn.addEventListener("click", resetPuzzle);
+
+    function showWinScreen(){
+      winOverlay.style.display = "flex";
+      // Don’t auto confetti here anymore — only when they click YES
+    }
+
+    // --- "No" button dodge behavior ---
+    function moveNoButton(){
+      const wrapRect = ynWrap.getBoundingClientRect();
+      const btnW = noBtn.offsetWidth;
+      const btnH = noBtn.offsetHeight;
+
+      // random position within wrap
+      const maxX = Math.max(0, wrapRect.width - btnW);
+      const maxY = Math.max(0, wrapRect.height - btnH);
+
+      const x = Math.random() * maxX;
+      const y = Math.random() * maxY;
+
+      noBtn.style.left = `${x}px`;
+      noBtn.style.top = `${y}px`;
+    }
+
+    // Start NO on the right-ish; then dodge on hover/move
+    noBtn.addEventListener("mouseenter", moveNoButton);
+    noBtn.addEventListener("pointerenter", moveNoButton);
+    noBtn.addEventListener("mousemove", moveNoButton);
+
+    // Also dodge on touch attempts
+    noBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      moveNoButton();
+    });
+
+    // --- YES button triggers confetti + cute message change ---
+    yesBtn.addEventListener("click", () => {
+      spawnConfetti(320);
+      startConfetti(3200);
+      // optional: lock buttons after yes
+      yesBtn.disabled = true;
+      yesBtn.style.opacity = "0.85";
+      yesBtn.textContent = "YAY 💗";
+    });
+
+    // --- Confetti ---
+    let confetti = [];
+    let anim = null;
+    let endTime = 0;
+
+    function resizeConfetti(){
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function spawnConfetti(count = 260){
+      resizeConfetti();
+      confetti = [];
+      const cx = confettiCanvas.width / 2;
+      const cy = confettiCanvas.height / 3;
+
+      const palette = ["#ff4d6d","#ff87ab","#ffd1dc","#ffffff","#ff2f68","#ffc2d4"];
+
+      for (let i=0;i<count;i++){
+        const a = Math.random() * Math.PI * 2;
+        const s = 4 + Math.random() * 7;
+        confetti.push({
+          x: cx, y: cy,
+          vx: Math.cos(a)*s,
+          vy: Math.sin(a)*s - (3 + Math.random()*3),
+          g: 0.12 + Math.random()*0.10,
+          r: 3 + Math.random()*6,
+          rot: Math.random()*Math.PI,
+          rotSpd: (Math.random()-0.5)*0.25,
+          col: palette[(Math.random()*palette.length)|0],
+          life: 160 + ((Math.random()*100)|0)
+        });
+      }
+    }
+
+    function drawConfetti(){
+      cctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+      for (const p of confetti){
+        cctx.save();
+        cctx.translate(p.x, p.y);
+        cctx.rotate(p.rot);
+        cctx.fillStyle = p.col;
+        cctx.fillRect(-p.r, -p.r/2, p.r*2, p.r);
+        cctx.restore();
+      }
+    }
+
+    function step(){
+      const now = performance.now();
+      if (now > endTime){
+        stopConfetti();
+        return;
+      }
+
+      for (const p of confetti){
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.g;
+        p.vx *= 0.99;
+        p.rot += p.rotSpd;
+        p.life -= 1;
+        p.vx += (Math.random()-0.5)*0.05;
+      }
+
+      confetti = confetti.filter(p => p.life > 0 && p.y < confettiCanvas.height + 60);
+      drawConfetti();
+      anim = requestAnimationFrame(step);
+    }
+
+    function startConfetti(ms = 2600){
+      confettiCanvas.style.display = "block";
+      endTime = performance.now() + ms;
+      if (anim) cancelAnimationFrame(anim);
+      anim = requestAnimationFrame(step);
+    }
+
+    function stopConfetti(){
+      if (anim) cancelAnimationFrame(anim);
+      anim = null;
+      confettiCanvas.style.display = "none";
+      cctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+    }
+
+    // Rebuild on resize (keeps grid aligned)
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!img.complete) return;
+        buildPuzzle();
+      }, 150);
+    });
+
+    // Load puzzle image and auto-build
+    img.onload = () => buildPuzzle();
+    img.onerror = () => {
+      alert(
+        "Couldn’t load the puzzle image. Make sure these files exist in the SAME folder:\n\n" +
+        "- Will you be my Valentine.png\n" +
+        "- cute photo of me and Chelsea.jpeg\n\n" +
+        "Also check capitalization and extensions (.png/.jpeg)."
+      );
+    };
+    img.src = puzzleImgURL;
+
+    // Optional: clicking outside win card does nothing (keeps them focused)
+    winOverlay.addEventListener("click", (e) => {
+      if (e.target === winOverlay) {
+        // do nothing
+      }
+    });
+  </script>
+</body>
+</html>
